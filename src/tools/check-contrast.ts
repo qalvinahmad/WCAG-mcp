@@ -3,6 +3,7 @@ export type ContrastResult = {
   passesAA: boolean;
   passesAAA: boolean;
   passesAAForLargeText: boolean;
+  passesAAAForLargeText: boolean;
   level: 'Pass' | 'Fail';
 };
 
@@ -20,10 +21,12 @@ export function checkContrast(
   const contrastRatio = getContrastRatio(fg, bg);
 
   return {
-    ratio: Number(contrastRatio.toFixed(2)),
+    // Rounded down, so a failing ratio is never shown as the threshold itself.
+    ratio: Math.floor(contrastRatio * 100 + 1e-9) / 100,
     passesAA: contrastRatio >= 4.5,
     passesAAA: contrastRatio >= 7,
     passesAAForLargeText: contrastRatio >= 3,
+    passesAAAForLargeText: contrastRatio >= 4.5,
     level: contrastRatio >= 4.5 ? 'Pass' : 'Fail',
   };
 }

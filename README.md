@@ -1,14 +1,20 @@
+<img src="assets/logo.png" alt="WCAG Accessibility Toolkit logo" width="96">
+
 # WCAG Accessibility Toolkit
 
 WCAG 2.2 accessibility guidance and an MCP server that scans live pages and HTML snippets with Playwright and axe-core. Level AA is the default. Automated scans report detectable violations and checks needing review; they do not establish full WCAG conformance.
+
+![Page scan listing three accessibility violations on a sample page](assets/previews/preview-1.png)
+
+*Output of the real server for a sample page, shortened.*
 
 ## Features
 
 - `audit_page`: run axe-core on an HTTP(S) page using Playwright.
 - `audit_html`: scan supplied HTML in a browser context with external network requests blocked.
-- `inspect_accessibility_tree`: return a Playwright ARIA snapshot for a URL.
-- `check_contrast`: calculate WCAG contrast ratios for opaque hex colors.
-- `search_criteria`: search the included WCAG quick-reference catalog.
+- `inspect_accessibility_tree`: return a Playwright ARIA snapshot for a URL ([example](assets/previews/preview-2.png)).
+- `check_contrast`: calculate WCAG contrast ratios for opaque hex colors ([example](assets/previews/preview-3.png)).
+- `search_criteria`: search a small sample catalog of five WCAG criteria.
 - `generate_report`: format supplied findings for an audit summary.
 - `skills/wcag-audit`: audit workflow and guidance for AI coding agents.
 
@@ -19,8 +25,12 @@ The audit output includes rule IDs, impact, affected selectors and DOM snippets,
 - Node.js 20 or newer
 - Chromium browser installed for Playwright
 
+The package is not published on npm, so install it from source:
+
 ```sh
-npm install
+git clone https://github.com/qalvinahmad/wcag-mcp.git
+cd wcag-mcp
+npm ci
 npx playwright install chromium
 npm run build
 npm test
@@ -39,7 +49,7 @@ Example MCP client configuration:
   "mcpServers": {
     "wcag-accessibility-toolkit": {
       "command": "node",
-      "args": ["/absolute/path/to/WCAG-mcp/dist/src/cli.js"]
+      "args": ["/absolute/path/to/wcag-mcp/dist/src/cli.js"]
     }
   }
 }
@@ -47,21 +57,23 @@ Example MCP client configuration:
 
 ## MCP tool examples
 
-`audit_page` accepts a URL and optional level (`A`, `AA`, or `AAA`) and timeout in milliseconds. It uses axe-core tags for the selected level and returns violations plus checks requiring manual review.
+`audit_page` accepts a URL and optional level (`A`, `AA`, or `AAA`) and timeout in milliseconds. It uses axe-core tags for the selected level and returns violations plus checks requiring manual review. The scan starts after the page has loaded and, for up to 5 seconds, waits for its network traffic to stop. The result includes the final address, the HTTP status and `warnings`, for example when the server returned an error page.
 
-`audit_html` accepts an HTML string and optional level. The input is limited to 1 MB and network requests are blocked while it is evaluated.
+The page is opened from your computer, so local addresses such as `http://localhost:3000` work. Only let your assistant scan addresses you trust.
+
+`audit_html` accepts an HTML string and optional level. The input is limited to 1 MB. HTTP requests and WebSockets are blocked while it is evaluated, so external styles and images are not applied. Scripts in the HTML still run inside the browser. A fragment without `<html>`, `<head>` or a doctype is not checked for a page title or page language ([example](assets/previews/preview-4.png)).
 
 `inspect_accessibility_tree` accepts a URL and returns a browser ARIA snapshot. It is a debugging aid, not a screen-reader simulation.
 
-`check_contrast` accepts `foreground` and `background` as opaque `#RGB` or `#RRGGBB` values. Transparent colors are rejected because their effective color depends on the composited background.
+`check_contrast` accepts `foreground` and `background` as opaque `#RGB` or `#RRGGBB` values. Transparent colors are rejected because their effective color depends on the composited background. The result covers AA and AAA for normal and large text, and the ratio is rounded down.
 
-`search_criteria` accepts a criterion ID, level, or search phrase. The local catalog is illustrative, not the full WCAG success-criteria database; see the official [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/).
+`search_criteria` accepts a criterion ID, level, or search phrase. The local catalog holds five criteria, not the full WCAG success-criteria database; see the official [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/).
 
 `generate_report` accepts findings and returns a concise text report.
 
 ## Audit limitations
 
-axe-core detects a useful subset of accessibility issues. It cannot verify all WCAG success criteria or judge context-dependent content such as whether alternative text is meaningful. Review incomplete results, test keyboard and screen-reader behavior, and evaluate applicable criteria manually. The selected level scopes axe rule tags; it is not an exhaustive criterion-level conformance filter. Do not claim 100% WCAG compliance based on automated results alone.
+axe-core detects a useful subset of accessibility issues. It cannot verify all WCAG success criteria or judge context-dependent content such as whether alternative text is meaningful. Review incomplete results, test keyboard and screen-reader behavior, and evaluate applicable criteria manually. The selected level scopes axe rule tags; it is not an exhaustive criterion-level conformance filter. axe-core has one WCAG 2.2 rule, target size, which is Level AA. Do not claim 100% WCAG compliance based on automated results alone.
 
 ## Reference projects
 
@@ -69,4 +81,4 @@ This implementation was informed by the criterion-based workflow and skill struc
 
 ## License
 
-MIT
+[MIT](LICENSE). This is an independent project, not affiliated with or endorsed by W3C or Deque Systems. axe-core and Playwright are installed as dependencies under their own licenses.

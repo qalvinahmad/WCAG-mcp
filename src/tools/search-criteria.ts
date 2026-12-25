@@ -22,7 +22,7 @@ const criteriaCatalog: CriteriaRecord[] = [
     id: '2.1.1',
     title: 'Keyboard',
     level: 'A',
-    summary: 'All functionality should be available using a keyboard interface without traps.',
+    summary: 'All functionality should be available using a keyboard interface.',
   },
   {
     id: '2.4.7',
@@ -43,6 +43,11 @@ export function searchCriteria(query: string): CriteriaRecord[] {
 
   if (!normalized) {
     return criteriaCatalog;
+  }
+
+  const level = /^(?:level\s+)?(a{1,3})$/.exec(normalized)?.[1];
+  if (level) {
+    return criteriaCatalog.filter((criterion) => criterion.level.toLowerCase() === level);
   }
 
   return criteriaCatalog.filter((criterion) => {

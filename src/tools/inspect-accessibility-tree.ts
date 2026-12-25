@@ -1,8 +1,9 @@
 import { chromium } from 'playwright';
+import { openPage } from './audit-page.js';
 
 export async function inspectAccessibilityTree(
   url: string,
-): Promise<{ url: string; snapshot: string; limitation: string }> {
+): Promise<{ url: string; finalUrl: string; httpStatus: number | null; warnings: string[]; snapshot: string; limitation: string }> {
   const parsedUrl = new URL(url);
   if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
     throw new Error('Only http and https URLs can be inspected.');
@@ -12,9 +13,10 @@ export async function inspectAccessibilityTree(
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(parsedUrl.href, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    const opened = await openPage(page, parsedUrl.href, 30_000);
     return {
       url: parsedUrl.href,
+      ...opened,
       snapshot: await page.locator('body').ariaSnapshot(),
       limitation: 'The ARIA snapshot is an inspection aid, not a substitute for testing with assistive technology.',
     };

@@ -19,11 +19,20 @@ export async function auditHtml(
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ serviceWorkers: 'block' });
+    // Routes do not cover WebSockets, so those are closed separately.
+    await context.routeWebSocket(/.*/, (socket) => socket.close());
+    await context.route('**/*', (route) => route.abort());
+    await context.setOffline(true);
     const page = await context.newPage();
-    await page.route('**/*', (route) => route.abort());
     await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 10_000 });
 
-    return await scanPageContent(page, 'HTML snippet', options.level ?? 'AA');
+    const fragment = !/<(!doctype|html|head)[\s>]/i.test(html);
+    const result = await scanPageContent(page, 'HTML snippet', options.level ?? 'AA', { fragment });
+    if (fragment) {
+      result.warnings.push('The input is a fragment, so the page title and page language were not checked.');
+    }
+
+    return result;
   } finally {
     await browser.close();
   }

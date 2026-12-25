@@ -10,6 +10,11 @@ export type AuditPageOptions = {
 
 export type AuditPageResult = {
   url: string;
+  /** Address and HTTP status of the page that was scanned, after redirects. */
+  finalUrl?: string;
+  httpStatus?: number | null;
+  /** Reasons the scan may not describe the page you meant to audit. */
+  warnings: string[];
   standard: 'WCAG 2.2';
   level: AuditLevel;
   automatedStatus: 'violations_found' | 'no_violations_detected';
@@ -43,10 +48,16 @@ export type AuditPageResult = {
 };
 
 const WCAG_TAGS: Record<AuditLevel, string[]> = {
-  A: ['wcag2a', 'wcag21a', 'wcag22aa'],
+  // axe-core has no WCAG 2.2 Level A tag; wcag22aa holds only Level AA rules.
+  A: ['wcag2a', 'wcag21a'],
   AA: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
   AAA: ['wcag2a', 'wcag2aa', 'wcag2aaa', 'wcag21a', 'wcag21aa', 'wcag21aaa', 'wcag22aa'],
 };
+
+// Rules about the whole document, which a fragment cannot satisfy.
+const DOCUMENT_RULES = ['document-title', 'html-has-lang'];
+
+const SETTLE_TIMEOUT_MS = 5_000;
 
 type AxeResults = Awaited<ReturnType<AxeBuilder['analyze']>>;
 
@@ -71,25 +82,51 @@ export async function auditPage(
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(parsedUrl.href, { waitUntil: 'domcontentloaded', timeout });
-    const results = await new AxeBuilder({ page })
-      .withTags(WCAG_TAGS[level])
-      .analyze();
+    const { finalUrl, httpStatus, warnings } = await openPage(page, parsedUrl.href, timeout);
+    const result = await scanPageContent(page, parsedUrl.href, level);
 
-    return normalizeAxeResults(results, parsedUrl.href, level);
+    return { ...result, finalUrl, httpStatus, warnings };
   } finally {
     await browser.close();
   }
+}
+
+/** Opens a URL and waits for client-side rendering to finish where possible. */
+export async function openPage(
+  page: Page,
+  url: string,
+  timeout: number,
+): Promise<{ finalUrl: string; httpStatus: number | null; warnings: string[] }> {
+  const warnings: string[] = [];
+  const response = await page.goto(url, { waitUntil: 'load', timeout });
+
+  // Pages that poll or stream never become idle, so this wait is best effort.
+  const settled = await page
+    .waitForLoadState('networkidle', { timeout: Math.min(SETTLE_TIMEOUT_MS, timeout) })
+    .then(() => true, () => false);
+  if (!settled) {
+    warnings.push('The page was still using the network when it was scanned. Content that loads later is not covered.');
+  }
+
+  const httpStatus = response?.status() ?? null;
+  if (httpStatus !== null && httpStatus >= 400) {
+    warnings.push(`The server answered with HTTP ${httpStatus}, so this is probably an error page and not the page you meant to scan.`);
+  }
+
+  return { finalUrl: page.url(), httpStatus, warnings };
 }
 
 export async function scanPageContent(
   page: Page,
   source: string,
   level: AuditLevel = 'AA',
+  options: { fragment?: boolean } = {},
 ): Promise<AuditPageResult> {
-  const results = await new AxeBuilder({ page })
-    .withTags(WCAG_TAGS[level])
-    .analyze();
+  const builder = new AxeBuilder({ page }).withTags(WCAG_TAGS[level]);
+  if (options.fragment) {
+    builder.disableRules(DOCUMENT_RULES);
+  }
+  const results = await builder.analyze();
 
   return normalizeAxeResults(results, source, level);
 }
@@ -122,6 +159,7 @@ export function normalizeAxeResults(
 
   return {
     url,
+    warnings: [],
     standard: 'WCAG 2.2',
     level,
     automatedStatus: violations.length > 0 ? 'violations_found' : 'no_violations_detected',

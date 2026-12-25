@@ -7,6 +7,10 @@ import { formatReport } from './reports/format-report.js';
 import { inspectAccessibilityTree } from './tools/inspect-accessibility-tree.js';
 import { searchCriteria } from './tools/search-criteria.js';
 
+// No tool changes anything; only two of them open a page chosen by the caller.
+const localTool = { readOnlyHint: true, openWorldHint: false };
+const pageTool = { readOnlyHint: true, openWorldHint: true };
+
 const levelSchema = z.enum(['A', 'AA', 'AAA']).default('AA');
 
 function toToolResult(value: unknown) {
@@ -25,6 +29,7 @@ export function createMcpServer(): McpServer {
     'audit_page',
     {
       description: 'Run an automated WCAG 2.2 accessibility scan on a page using Playwright and axe-core. Results do not establish full conformance.',
+      annotations: pageTool,
       inputSchema: {
         url: z.string().url(),
         level: levelSchema,
@@ -39,6 +44,7 @@ export function createMcpServer(): McpServer {
     'audit_html',
     {
       description: 'Run axe-core against a supplied HTML snippet in an isolated browser context with network requests blocked.',
+      annotations: localTool,
       inputSchema: {
         html: z.string().min(1).max(1_000_000),
         level: levelSchema,
@@ -52,6 +58,7 @@ export function createMcpServer(): McpServer {
     'inspect_accessibility_tree',
     {
       description: 'Return a Playwright ARIA snapshot of a page for accessibility inspection.',
+      annotations: pageTool,
       inputSchema: { url: z.string().url() },
     },
     async ({ url }) => toToolResult(await inspectAccessibilityTree(url)),
@@ -61,6 +68,7 @@ export function createMcpServer(): McpServer {
     'check_contrast',
     {
       description: 'Calculate WCAG contrast ratios for opaque #RGB or #RRGGBB colors.',
+      annotations: localTool,
       inputSchema: {
         foreground: z.string(),
         background: z.string(),
@@ -74,6 +82,7 @@ export function createMcpServer(): McpServer {
     'search_criteria',
     {
       description: 'Search the toolkit’s illustrative WCAG 2.2 criteria catalog by ID, level, or keyword.',
+      annotations: localTool,
       inputSchema: { query: z.string().default('') },
     },
     async ({ query }) =>
@@ -84,6 +93,7 @@ export function createMcpServer(): McpServer {
     'generate_report',
     {
       description: 'Format supplied accessibility findings into a concise report.',
+      annotations: localTool,
       inputSchema: {
         findings: z.array(z.object({
           title: z.string(),
