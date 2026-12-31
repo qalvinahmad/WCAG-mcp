@@ -8,6 +8,13 @@ WCAG 2.2 accessibility guidance and an MCP server that scans live pages and HTML
 
 *Output of the real server for a sample page, shortened.*
 
+## Preview
+
+| | | |
+|---|---|---|
+| <img src="assets/previews/preview-1.png" alt="WCAG Accessibility Toolkit preview 1" /> | <img src="assets/previews/preview-2.png" alt="WCAG Accessibility Toolkit preview 2" /> | <img src="assets/previews/preview-3.png" alt="WCAG Accessibility Toolkit preview 3" /> |
+| <img src="assets/previews/preview-4.png" alt="WCAG Accessibility Toolkit preview 4" /> | <img src="assets/previews/preview-5.png" alt="WCAG Accessibility Toolkit preview 5" /> | <img src="assets/previews/preview-6.png" alt="WCAG Accessibility Toolkit preview 6" /> |
+
 ## Features
 
 - `audit_page`: run axe-core on an HTTP(S) page using Playwright.
