@@ -75,6 +75,25 @@ The page is opened from your computer, so local addresses such as `http://localh
 
 axe-core detects a useful subset of accessibility issues. It cannot verify all WCAG success criteria or judge context-dependent content such as whether alternative text is meaningful. Review incomplete results, test keyboard and screen-reader behavior, and evaluate applicable criteria manually. The selected level scopes axe rule tags; it is not an exhaustive criterion-level conformance filter. axe-core has one WCAG 2.2 rule, target size, which is Level AA. Do not claim 100% WCAG compliance based on automated results alone.
 
+## Tech stack
+
+TypeScript · Node.js · Model Context Protocol · Playwright · axe-core · Zod · Vitest
+
+## How it works
+
+1. Your MCP client starts the server as a local process and talks to it over standard input and output.
+2. For `audit_page`, it opens the address in a headless Chromium browser on your computer and waits for the page to load and settle.
+3. axe-core runs inside the page with the rules for the level you chose: A, AA or AAA.
+4. The result is split into two lists: violations, with the affected elements, and checks that a person has to review.
+5. Warnings are added when the scan may not describe the page you meant, for example after a server error.
+
+`audit_html` does the same for a piece of HTML, with the network switched off. `check_contrast` is a calculation and opens no browser.
+
+## Documentation
+
+- [Documentation](docs/README.md): features, platforms and how to try it
+- [Changelog](CHANGELOG.md): what changed and when
+
 ## Reference projects
 
 This implementation was informed by the criterion-based workflow and skill structure in [digital-accessibility-skill](https://github.com/Gabriel-Dalton/digital-accessibility-skill), the WCAG 2.2 review boundaries in [wcag-ai-skill](https://github.com/Raze-Systems/wcag-ai-skill), the normalized audit output and Playwright/axe integration described by [accessibility-mcp](https://github.com/Duds/accessibility-mcp), and the focused scan-tool approach in [playwright-accessibility-mcp-server](https://github.com/deepakkamboj/playwright-accessibility-mcp-server). The project integrates [axe-core](https://github.com/dequelabs/axe-core) as its scanning engine. These projects are references; their source files are not copied into this repository.
