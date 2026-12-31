@@ -82,3 +82,9 @@ This implementation was informed by the criterion-based workflow and skill struc
 ## License
 
 [MIT](LICENSE). This is an independent project, not affiliated with or endorsed by W3C or Deque Systems. axe-core and Playwright are installed as dependencies under their own licenses.
+
+| | |
+|---|---|
+| ![](assets/previews/preview-5.png) | ![](assets/previews/preview-6.png) |
+
+[Watch the demo video](assets/demo.mp4)
